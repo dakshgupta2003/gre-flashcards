@@ -106,6 +106,9 @@ body {
   position: relative;
   height: var(--card-h);
   perspective: 1200px;
+  /* Horizontal drags belong to the swipe handler; vertical ones must still
+     scroll the back of the card and the page. */
+  touch-action: pan-y;
 }
 
 .face {

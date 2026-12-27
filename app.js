@@ -33,6 +33,19 @@ let current = null;
 let knownThisSession = 0;
 let progress = load();
 
+/*
+ * Cards swiped past, most recent last, so a right-swipe can walk back.
+ *
+ * Swiping is navigation only: it never records a grade. A card you swipe past
+ * stays due and comes round again. Grading it because of a flick would quietly
+ * corrupt the schedule, and the direction you happened to swipe is no evidence
+ * of whether you knew the word.
+ */
+let seenStack = [];
+
+/** A swipe that springs back also fires a click; this swallows that one. */
+let suppressNextClick = false;
+
 /* ---------- storage ---------- */
 
 function load() {
@@ -187,6 +200,91 @@ function flip() {
   ui.card.classList.toggle('flipped');
 }
 
+/* ---------- moving between cards without grading ---------- */
+
+/** Slide the card out and the next one in, then run the change at the midpoint. */
+function slide(direction, change) {
+  const out = direction === 'next' ? -1 : 1;
+  ui.card.style.transition = 'transform 0.16s ease-in, opacity 0.16s ease-in';
+  ui.card.style.transform = `translateX(${out * 60}%)`;
+  ui.card.style.opacity = '0';
+  setTimeout(() => {
+    change();
+    ui.card.style.transition = 'none';
+    ui.card.style.transform = `translateX(${-out * 40}%)`;
+    requestAnimationFrame(() => {
+      ui.card.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+      ui.card.style.transform = 'translateX(0)';
+      ui.card.style.opacity = '1';
+    });
+  }, 160);
+}
+
+function nextCard() {
+  if (queue.length < 2) return;
+  slide('next', () => {
+    const card = queue.shift();
+    seenStack.push(card);
+    queue.push(card);          // stays in rotation; it was never answered
+    render();
+  });
+}
+
+function prevCard() {
+  if (!seenStack.length) return;
+  slide('prev', () => {
+    const card = seenStack.pop();
+    const at = queue.lastIndexOf(card);
+    if (at !== -1) queue.splice(at, 1);
+    queue.unshift(card);
+    render();
+  });
+}
+
+/* ---------- touch gestures ---------- */
+
+let touch = null;
+
+ui.card.addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 1) return;
+  touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, moved: false };
+}, { passive: true });
+
+ui.card.addEventListener('touchmove', (e) => {
+  if (!touch) return;
+  const dx = e.touches[0].clientX - touch.x;
+  const dy = e.touches[0].clientY - touch.y;
+  // Only claim the gesture once it is clearly horizontal, so that scrolling the
+  // back of the card still works.
+  if (!touch.moved && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.4) touch.moved = true;
+  if (touch.moved) {
+    ui.card.style.transition = 'none';
+    ui.card.style.transform = `translateX(${dx}px)`;
+    ui.card.style.opacity = String(Math.max(0.45, 1 - Math.abs(dx) / 400));
+  }
+}, { passive: true });
+
+ui.card.addEventListener('touchend', (e) => {
+  if (!touch) return;
+  const dx = (e.changedTouches[0]?.clientX ?? touch.x) - touch.x;
+  const swiped = touch.moved && Math.abs(dx) > 60;
+  const wasDrag = touch.moved;
+  touch = null;
+
+  if (swiped) {
+    ui.card.style.transform = '';
+    ui.card.style.opacity = '';
+    if (dx < 0) nextCard(); else prevCard();
+    return;
+  }
+  // Not far enough: spring back. A drag that never became a swipe must not
+  // also count as a tap, or every aborted swipe would flip the card.
+  ui.card.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+  ui.card.style.transform = 'translateX(0)';
+  ui.card.style.opacity = '1';
+  if (wasDrag) suppressNextClick = true;
+});
+
 function answer(g) {
   if (!current || !ui.card.classList.contains('flipped')) {
     // Grading before looking is almost always a misfire; flip instead.
@@ -195,6 +293,10 @@ function answer(g) {
   }
   grade(current.w, g);
   if (g >= 2) knownThisSession++;
+
+  // An answered card must not be reachable by swiping back, or a right-swipe
+  // would resurrect a card that has already left the queue.
+  seenStack = seenStack.filter((c) => c.w !== current.w);
 
   queue.shift();
   // A failed card comes back near the end of this session, not tomorrow.
@@ -216,6 +318,8 @@ function updateStats() {
 ui.card.addEventListener('click', (e) => {
   // "Show more" lives inside the card, so it must not also flip it back.
   if (e.target.closest('#moreBtn')) return;
+  // A swipe that sprang back fires a click too; ignore that one.
+  if (suppressNextClick) { suppressNextClick = false; return; }
   flip();
 });
 
@@ -234,8 +338,12 @@ el('goodBtn').addEventListener('click', () => answer(2));
 el('easyBtn').addEventListener('click', () => answer(3));
 
 document.addEventListener('keydown', (e) => {
-  if (e.target.matches('input, button')) return;
+  // The target is not always an Element (it can be the document itself), and
+  // calling matches() on one of those throws and kills the whole handler.
+  if (e.target instanceof Element && e.target.matches('input, button')) return;
   if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); flip(); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); prevCard(); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); nextCard(); }
   if (e.key === '1') answer(0);
   if (e.key === '2') answer(1);
   if (e.key === '3') answer(2);
@@ -266,6 +374,7 @@ el('resetBtn').addEventListener('click', () => {
 });
 
 function restart() {
+  seenStack = [];
   buildQueue();
   total = queue.length || 1;
   updateStats();
