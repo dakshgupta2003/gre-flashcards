@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111827">
+<meta name="theme-color" content="#000000">
 <title>GRE Flashcards</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="styles.css">
@@ -11,48 +11,15 @@
 <body>
 
 <header class="bar">
-  <button id="menuBtn" class="icon" aria-label="Deck settings" aria-expanded="false">&#9776;</button>
-  <div class="counts"><span id="position">–</span><span class="sep">/</span><span id="total">–</span></div>
-  <div class="streak" id="streak" title="Known in this session">0 known</div>
+  <span id="position">–</span><span class="sep">/</span><span id="total">–</span>
+  <button id="shuffleBtn" class="plain" title="Shuffle the deck">Shuffle</button>
 </header>
 
-<div class="progress" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
-
-<!-- Deck settings. Collapsed by default so the card is the whole screen. -->
-<section id="panel" class="panel" hidden>
-  <fieldset>
-    <legend>Tiers</legend>
-    <p class="hint">How many of the 8 prep publishers list the word. Higher means stronger consensus.</p>
-    <label><input type="checkbox" class="tier" value="1" checked> Tier 1 &middot; all 8 publishers <span class="n">(26)</span></label>
-    <label><input type="checkbox" class="tier" value="2" checked> Tier 2 &middot; 7 of 8 <span class="n">(73)</span></label>
-    <label><input type="checkbox" class="tier" value="3" checked> Tier 3 &middot; 6 of 8 <span class="n">(131)</span></label>
-  </fieldset>
-
-  <fieldset>
-    <legend>Show</legend>
-    <label><input type="radio" name="scope" value="due" checked> Due now</label>
-    <label><input type="radio" name="scope" value="all"> Every card</label>
-    <label><input type="radio" name="scope" value="struggling"> Ones I keep missing</label>
-  </fieldset>
-
-  <fieldset>
-    <legend>Progress</legend>
-    <p class="hint" id="stats">–</p>
-    <button id="resetBtn" class="danger">Reset all progress</button>
-  </fieldset>
-
-  <p class="hint credit">
-    Words appearing on 6 or more of 8 independent GRE word lists. Definitions written for this deck;
-    senses checked against <a href="https://en-word.net/" target="_blank" rel="noreferrer">Open English WordNet</a> (CC&nbsp;BY&nbsp;4.0).
-    No ETS material is reproduced.
-  </p>
-</section>
-
 <main id="stage">
-  <!-- The card never changes height: overflow scrolls inside the face. -->
+  <!-- The card is a fixed-size box. "Show more" scrolls inside it rather than
+       making it taller, so it never grows off the screen. -->
   <div class="card" id="card">
     <div class="face front" id="front">
-      <div class="tier-badge" id="tierBadge"></div>
       <div class="word" id="word"></div>
       <div class="pos" id="pos"></div>
       <div class="tap-hint">tap to flip</div>
@@ -89,19 +56,9 @@
   </div>
 </main>
 
-<nav class="controls" id="controls">
-  <button id="againBtn" class="grade again">Again</button>
-  <button id="hardBtn" class="grade hard">Hard</button>
-  <button id="goodBtn" class="grade good">Good</button>
-  <button id="easyBtn" class="grade easy">Easy</button>
-</nav>
+<p class="keys">Swipe or &#8592; &#8594; to move &middot; tap to flip</p>
 
-<p class="keys">Swipe or &#8592; &#8594; to move &middot; tap to flip &middot; 1 2 3 4 grade</p>
-
-<div id="empty" class="empty" hidden>
-  <p id="emptyMsg"></p>
-  <button id="emptyAction" class="more">Show every card</button>
-</div>
+<p id="loadError" class="keys" hidden></p>
 
 <script src="app.js"></script>
 </body>

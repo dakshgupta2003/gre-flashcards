@@ -16,6 +16,8 @@ Barron's (333/800/1100), GregMat, Kaplan, Magoosh, Manhattan Prep, PowerScore,
 SparkNotes and Princeton Review's Word Smart 1–2. Agreement was counted per
 publisher, not per file, so Barron's three editions do not carry triple weight.
 
+All 230 are in one deck, shuffled on each visit.
+
 Across all of them there are 3,822 distinct words, and the agreement is thin:
 
 | Publishers listing the word | Words |
@@ -27,8 +29,8 @@ Across all of them there are 3,822 distinct words, and the agreement is thin:
 | 1 of 8 only | 1,919 |
 
 Half of all "GRE vocabulary" appears on exactly one list. This deck is the 230
-words carrying 6-of-8 agreement or better, split into three tiers you can filter
-by. The 1,919 single-list words are deliberately excluded.
+words carrying 6-of-8 agreement or better. The 1,919 single-list words are
+deliberately excluded.
 
 ## What is on a card
 
@@ -46,18 +48,23 @@ Behind **Show more**:
 4. **How to remember** — a root, an etymology or a sound-alike
 
 The card is a fixed-size box. "Show more" scrolls content inside it rather than
-growing it, so the grading buttons stay under your thumb.
+growing it, so the card never stretches off the screen.
 
-## Scheduling
+## Using it
 
-A small SM-2 variant. Each card carries an interval and an ease factor; the
-grade moves both. First steps are deliberately short, because a GRE deck is
-worked over weeks rather than years. **Again** resets the interval *and* puts
-the card back near the end of the current session — a word you just failed is
-worth seeing again today.
+- **Tap** the card to flip it
+- **Swipe left / right**, or press the arrow keys, to move between words
+- **Shuffle** reorders the deck
 
-Progress is stored in `localStorage`, which means **it is per device**. This
-phone will not know what the laptop learned. There is no account and no server.
+The order wraps at both ends, so there is no dead end in either direction.
+
+There is no grading, no scheduler and no saved progress — it is a deck of cards
+you flip through. Nothing is stored and nothing is sent anywhere.
+
+The slide between cards runs on the Web Animations API rather than on inline
+styles. Setting `style.transition` and `style.transform` in the same block lets
+the browser collapse both into one frame, so the card swapped words with no
+visible movement; `animate()` cannot be batched away like that.
 
 ## Running it locally
 

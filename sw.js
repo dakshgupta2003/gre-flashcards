@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Offline support.
  *
  * The whole deck is a few hundred KB, so everything is cached on install and
@@ -8,7 +8,7 @@
  *
  * Bump CACHE when any file changes, or returning visitors keep the old copy.
  */
-const CACHE = 'gre-flashcards-v2';
+const CACHE = 'gre-flashcards-v3';
 const ASSETS = [
   './',
   './index.html',
