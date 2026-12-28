@@ -224,6 +224,25 @@ fetch('deck.json')
     ui.loadError.textContent = 'Could not load the deck. If you opened the file directly, serve it over http instead.';
   });
 
+/*
+ * Register the worker, ask it to check for a new version, and reload once when
+ * a new one takes over. Without the reload the page keeps running the old code
+ * until it is next opened from cold, which is how an update can appear to have
+ * silently not arrived.
+ */
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('sw.js');
+      reg.update();
+      let reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloading) return;      // controllerchange can fire more than once
+        reloading = true;
+        location.reload();
+      });
+    } catch {
+      // No service worker: the app still works, it just will not run offline.
+    }
+  });
 }

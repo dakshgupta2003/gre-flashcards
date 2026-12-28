@@ -1,14 +1,24 @@
 ﻿/*
  * Offline support.
  *
- * The whole deck is a few hundred KB, so everything is cached on install and
- * served cache-first. That makes the app usable on a train with no signal,
- * which is the main reason this is hosted as a static site rather than as a
- * Claude artifact - artifacts block service workers.
+ * Network first, cache as the fallback. The earlier version was cache first,
+ * which meant a phone that already had the app kept serving the old copy
+ * forever: the new worker installed, but every request was answered from the
+ * cache before the network was ever consulted.
  *
- * Bump CACHE when any file changes, or returning visitors keep the old copy.
+ * It had a second, nastier bug. cache.addAll() fetches through the browser's
+ * normal HTTP cache, and GitHub Pages serves these files with max-age=600, so
+ * a worker installing within ten minutes of a deploy would re-cache the very
+ * files it was supposed to be replacing. Every asset is now requested with
+ * cache: 'reload', which bypasses the HTTP cache and goes to the server.
+ *
+ * The trade is a network round trip when online, which for a few hundred KB is
+ * nothing, in exchange for updates that actually arrive. Offline still works:
+ * when the network fails, the cache answers.
+ *
+ * Bump CACHE on any change to the file list.
  */
-const CACHE = 'gre-flashcards-v6';
+const CACHE = 'gre-flashcards-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -19,7 +29,13 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      // cache: 'reload' forces each asset to come from the server rather than
+      // from the browser's HTTP cache, which may still hold the old build.
+      .then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -32,14 +48,18 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).origin !== location.origin) return;
+
   e.respondWith(
-    caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
-      // Keep the cache fresh for same-origin assets fetched after install.
-      if (res.ok && new URL(e.request.url).origin === location.origin) {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
-      }
-      return res;
-    }).catch(() => caches.match('./index.html'))),
+    fetch(e.request)
+      .then((res) => {
+        // Keep the cache in step with whatever the network just returned.
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request).then((hit) => hit || caches.match('./index.html'))),
   );
 });
