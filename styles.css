@@ -12,11 +12,17 @@
   --ink: #ffffff;
   --muted: #a1a1aa;
   --line: #2e2e2e;
-  --accent: #7dd3fc;
   --card-h: 24rem;
 }
 
 * { box-sizing: border-box; }
+
+/*
+ * Mobile browsers paint a translucent highlight over whatever you tap, which
+ * on a black card reads as a blue flash every time it is flipped.
+ */
+* { -webkit-tap-highlight-color: transparent; }
+button, .face { -webkit-touch-callout: none; }
 
 html, body {
   margin: 0;
@@ -75,6 +81,9 @@ body {
   inset: 0;
   background: var(--card);
   color: var(--ink);
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
   border: 1px solid var(--line);
   border-radius: 1rem;
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
@@ -127,16 +136,15 @@ body {
   color: var(--muted); margin-bottom: 0.18rem;
 }
 .meaning { font-size: 1.05rem; }
-.synonym { font-size: 1.05rem; font-weight: 600; color: var(--accent); }
+.synonym { font-size: 1.05rem; font-weight: 600; color: var(--ink); }
 .example { font-style: italic; color: #e4e4e7; }
 .trick {
   background: #0d0d0d;
   border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid #71717a;
   border-radius: 0 0.4rem 0.4rem 0;
   padding: 0.55rem 0.75rem;
 }
-.trick .label { color: var(--accent); }
 
 .more {
   width: 100%;

@@ -8,7 +8,7 @@
  *
  * Bump CACHE when any file changes, or returning visitors keep the old copy.
  */
-const CACHE = 'gre-flashcards-v4';
+const CACHE = 'gre-flashcards-v5';
 const ASSETS = [
   './',
   './index.html',

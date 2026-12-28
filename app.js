@@ -96,8 +96,8 @@ function slide(direction, startOffsetPx = 0) {
   if (animating || deck.length < 2) return;
   animating = true;
 
-  // Moving forward sends the card off to the right, following the swipe that
-  // asked for it, and the next card enters from the left.
+  // Moving forward sends the card off to the right - the direction the tile
+  // travels when the thumb drags left - and the next card enters from the left.
   const sign = direction === 'next' ? 1 : -1;
   const width = ui.card.getBoundingClientRect().width || 320;
 
@@ -151,7 +151,8 @@ ui.card.addEventListener('touchmove', (e) => {
   }
   if (touchState.moved) {
     touchState.dx = dx;
-    ui.card.style.transform = `translateX(${dx}px)`;
+    // The tile travels against the thumb: drag left and the card slides right.
+    ui.card.style.transform = `translateX(${-dx}px)`;
     ui.card.style.opacity = String(Math.max(0.4, 1 - Math.abs(dx) / 420));
   }
 }, { passive: true });
@@ -166,17 +167,17 @@ ui.card.addEventListener('touchend', () => {
   ui.card.style.opacity = '';
 
   if (Math.abs(dx) > 60) {
-    // Carry on from where the finger left the card, so it does not jump back
-    // to centre before sliding away. Swiping right moves forward through the
-    // deck, which is what the arrow keys do too.
+    // The card is displaced by -dx, so the outgoing animation starts there and
+    // carries on rather than snapping back to centre first. Thumb left sends
+    // the tile right and moves forward through the deck.
     ui.card.style.transform = '';
-    slide(dx > 0 ? 'next' : 'prev', dx);
+    slide(dx < 0 ? 'next' : 'prev', -dx);
     return;
   }
 
   // Not far enough: spring back to centre.
   const back = ui.card.animate(
-    [{ transform: `translateX(${dx}px)` }, { transform: 'translateX(0)' }],
+    [{ transform: `translateX(${-dx}px)` }, { transform: 'translateX(0)' }],
     { duration: 180, easing: EASE_OUT },
   );
   back.onfinish = () => { ui.card.style.transform = ''; };
