@@ -96,9 +96,9 @@ function slide(direction, startOffsetPx = 0) {
   if (animating || deck.length < 2) return;
   animating = true;
 
-  // Moving forward sends the card off to the right - the direction the tile
-  // travels when the thumb drags left - and the next card enters from the left.
-  const sign = direction === 'next' ? 1 : -1;
+  // Moving forward carries the card off to the left, the way the thumb dragged
+  // it, and the next card enters from the right.
+  const sign = direction === 'next' ? -1 : 1;
   const width = ui.card.getBoundingClientRect().width || 320;
 
   const out = ui.card.animate(
@@ -151,8 +151,8 @@ ui.card.addEventListener('touchmove', (e) => {
   }
   if (touchState.moved) {
     touchState.dx = dx;
-    // The tile travels against the thumb: drag left and the card slides right.
-    ui.card.style.transform = `translateX(${-dx}px)`;
+    // The card follows the thumb.
+    ui.card.style.transform = `translateX(${dx}px)`;
     ui.card.style.opacity = String(Math.max(0.4, 1 - Math.abs(dx) / 420));
   }
 }, { passive: true });
@@ -167,17 +167,17 @@ ui.card.addEventListener('touchend', () => {
   ui.card.style.opacity = '';
 
   if (Math.abs(dx) > 60) {
-    // The card is displaced by -dx, so the outgoing animation starts there and
-    // carries on rather than snapping back to centre first. Thumb left sends
-    // the tile right and moves forward through the deck.
+    // Carry on from where the thumb left the card instead of snapping back to
+    // centre first. Dragging left carries the card off to the left and brings
+    // the next word in from the right.
     ui.card.style.transform = '';
-    slide(dx < 0 ? 'next' : 'prev', -dx);
+    slide(dx < 0 ? 'next' : 'prev', dx);
     return;
   }
 
   // Not far enough: spring back to centre.
   const back = ui.card.animate(
-    [{ transform: `translateX(${-dx}px)` }, { transform: 'translateX(0)' }],
+    [{ transform: `translateX(${dx}px)` }, { transform: 'translateX(0)' }],
     { duration: 180, easing: EASE_OUT },
   );
   back.onfinish = () => { ui.card.style.transform = ''; };
