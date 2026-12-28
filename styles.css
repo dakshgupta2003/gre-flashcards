@@ -48,17 +48,15 @@ body {
 }
 .bar .sep { margin: 0 0.15rem; }
 
-.plain {
-  margin-left: auto;
-  background: none;
-  border: 1px solid var(--line);
-  color: var(--muted);
-  border-radius: 0.5rem;
-  padding: 0.3rem 0.7rem;
-  font-size: 0.8rem;
-  cursor: pointer;
+/* The word's number, shown on the card itself as well as in the bar. */
+.num {
+  position: absolute;
+  top: 0.9rem;
+  left: 1.1rem;
+  color: #52525b;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
-.plain:hover { color: var(--ink); border-color: #52525b; }
 
 /* ---- the card ---- */
 

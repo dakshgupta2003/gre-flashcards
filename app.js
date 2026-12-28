@@ -1,10 +1,17 @@
 /*
  * GRE flashcards: one deck of 230 words, swipe to move, tap to flip.
  *
- * No grading and no scheduler. The deck is shuffled once per visit and you walk
- * through it; the order wraps around at both ends, so there is no dead end in
- * either direction.
+ * No grading and no scheduler - you walk through the deck one word at a time.
+ * The order is alphabetical and fixed, so card 57 is the same word on every
+ * visit and the numbering means something. It wraps at both ends: forward from
+ * the last word reaches the first, back from the first reaches the last.
+ *
+ * Where you were is kept in localStorage so a refresh resumes rather than
+ * restarting. It is wrapped in try/catch because private browsing throws on
+ * write, and a deck that crashes is worse than a deck that forgets.
  */
+
+const POSITION_KEY = 'gre-flashcards-position';
 
 const el = (id) => document.getElementById(id);
 const ui = {
@@ -12,8 +19,8 @@ const ui = {
   backWord: el('backWord'), meaning: el('meaning'), synonym: el('synonym'),
   example: el('example'), mnemonic: el('mnemonic'),
   moreBtn: el('moreBtn'), extra: el('extra'), backScroll: el('backScroll'),
-  position: el('position'), total: el('total'),
-  shuffleBtn: el('shuffleBtn'), loadError: el('loadError'),
+  position: el('position'), total: el('total'), num: el('num'),
+  loadError: el('loadError'),
 };
 
 let deck = [];
@@ -22,13 +29,21 @@ let animating = false;
 /** A swipe that springs back also fires a click; this swallows that one. */
 let suppressNextClick = false;
 
-function shuffle(a) {
-  const out = [...a];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
+function loadPosition() {
+  try {
+    const n = Number(localStorage.getItem(POSITION_KEY));
+    return Number.isInteger(n) && n >= 0 ? n : 0;
+  } catch {
+    return 0;
   }
-  return out;
+}
+
+function savePosition() {
+  try {
+    localStorage.setItem(POSITION_KEY, String(index));
+  } catch {
+    // Storage unavailable; the session still works, it just will not resume.
+  }
 }
 
 /* ---------- rendering ---------- */
@@ -49,8 +64,10 @@ function render() {
   ui.example.textContent = c.e;
   ui.mnemonic.textContent = c.k;
 
+  ui.num.textContent = String(index + 1);
   ui.position.textContent = String(index + 1);
   ui.total.textContent = String(deck.length);
+  savePosition();
 }
 
 function collapseExtra() {
@@ -79,7 +96,9 @@ function slide(direction, startOffsetPx = 0) {
   if (animating || deck.length < 2) return;
   animating = true;
 
-  const sign = direction === 'next' ? -1 : 1;
+  // Moving forward sends the card off to the right, following the swipe that
+  // asked for it, and the next card enters from the left.
+  const sign = direction === 'next' ? 1 : -1;
   const width = ui.card.getBoundingClientRect().width || 320;
 
   const out = ui.card.animate(
@@ -148,9 +167,10 @@ ui.card.addEventListener('touchend', () => {
 
   if (Math.abs(dx) > 60) {
     // Carry on from where the finger left the card, so it does not jump back
-    // to centre before sliding away.
+    // to centre before sliding away. Swiping right moves forward through the
+    // deck, which is what the arrow keys do too.
     ui.card.style.transform = '';
-    slide(dx < 0 ? 'next' : 'prev', dx);
+    slide(dx > 0 ? 'next' : 'prev', dx);
     return;
   }
 
@@ -187,19 +207,15 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') { e.preventDefault(); nextCard(); }
 });
 
-ui.shuffleBtn.addEventListener('click', () => {
-  deck = shuffle(deck);
-  index = 0;
-  render();
-});
-
 /* ---------- boot ---------- */
 
 fetch('deck.json')
   .then((r) => r.json())
   .then((data) => {
-    deck = shuffle(data);
-    index = 0;
+    // Alphabetical and fixed, so the numbering is stable between visits.
+    deck = [...data].sort((a, b) => a.w.localeCompare(b.w));
+    // A saved position from a shorter deck must not land out of range.
+    index = Math.min(loadPosition(), deck.length - 1);
     render();
   })
   .catch(() => {
